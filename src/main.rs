@@ -146,13 +146,6 @@ async fn memory_get(State(state): State<AppState>) -> impl IntoResponse {
         availableMemory: sys.available_memory() / 1024 / 1024,
     };
 
-    // let free_memory = sys.free_memory();
-    // let used_memory = sys.used_memory();
-
-    // let total_memory = sys.total_memory();
-    // let memory = sys.available_memory();
-
-    //"Hi from Axum!"
     Json(memory_usage)
 }
 
@@ -165,8 +158,7 @@ async fn sse_handler_memory(
     let stream = async_stream::stream! {
         let mut rx = state.txm.subscribe();
         while let Ok(msg) = rx.recv().await {
-            let payload = serde_json::to_string(&msg).unwrap();
-            yield Ok(Event::default().data(payload));
+            yield Ok(Event::default().json_data(&msg).unwrap());
         }
 
     };
