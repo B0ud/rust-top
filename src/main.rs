@@ -50,19 +50,13 @@ async fn main() {
     tokio::task::spawn_blocking(move || {
         let mut sys = System::new();
         loop {
-            sys.refresh_cpu();
+            // Update CPU usage
+            //sys.refresh_cpu();
+            sys.refresh_all();
             let v: Vec<_> = sys.cpus().iter().map(|cpu| cpu.cpu_usage()).collect();
             let _ = tx.send(v);
-            std::thread::sleep(System::MINIMUM_CPU_UPDATE_INTERVAL);
-        }
-    });
 
-    // Update MEMORY usage in the background
-    tokio::task::spawn_blocking(move || {
-        let mut sys = System::new();
-        loop {
-            sys.refresh_memory();
-
+            // Update Memory usage
             let memory_usage = MemoryUsage {
                 freeMemory: sys.free_memory() / 1024 / 1024,
                 usedMemory: sys.used_memory() / 1024 / 1024,
@@ -71,6 +65,7 @@ async fn main() {
             };
 
             let _ = txm.send(memory_usage);
+
             std::thread::sleep(System::MINIMUM_CPU_UPDATE_INTERVAL);
         }
     });
