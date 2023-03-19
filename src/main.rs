@@ -41,9 +41,9 @@ async fn main() {
         .route("/index.mjs", get(indexmjs_get))
         .route("/index.css", get(indexcss_get))
         .route("/realtime/cpus", get(realtime_cpus_get))
-        .route("/realtime/memory", get(memory_get))
+        .route("/memory", get(memory_get))
         .route("/sse", get(sse_handler))
-        .route("/memory-sse", get(sse_handler_memory))
+        .route("/realtime/memory", get(sse_handler_memory))
         .with_state(app_state.clone());
 
     // Update CPU usage in the background
@@ -71,7 +71,7 @@ async fn main() {
             };
 
             let _ = txm.send(memory_usage);
-            //std::thread::sleep(System::MINI);
+            std::thread::sleep(System::MINIMUM_CPU_UPDATE_INTERVAL);
         }
     });
 
@@ -166,6 +166,7 @@ async fn sse_handler_memory(
     State(state): State<AppState>,
     TypedHeader(user_agent): TypedHeader<headers::UserAgent>,
 ) -> Sse<impl Stream<Item = Result<Event, Infallible>>> {
+    println!("`{}` connected", user_agent.as_str());
     let stream = async_stream::stream! {
         let mut rx = state.txm.subscribe();
         while let Ok(msg) = rx.recv().await {
@@ -175,9 +176,9 @@ async fn sse_handler_memory(
 
     };
 
-    Sse::new(stream).keep_alive(
+    Sse::new(stream.throttle(Duration::from_millis(200))).keep_alive(
         axum::response::sse::KeepAlive::new()
-            .interval(Duration::from_secs(1))
+            .interval(Duration::from_secs(15))
             .text("keep-alive-text"),
     )
 }
