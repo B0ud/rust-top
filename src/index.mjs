@@ -1,12 +1,14 @@
-import { h, render } from "https://unpkg.com/preact?module";
-import htm from "https://unpkg.com/htm?module";
+import { h, render } from "https://esm.sh/preact@10.20.1";
+import { useState, useEffect } from "https://esm.sh/preact@10.20.1/hooks";
+import htm from "https://esm.sh/htm@3.1.1";
 
 const html = htm.bind(h);
 
-function App(props) {
+function Cpus({ cpus }) {
   return html`
-    <div>
-      ${props.cpus.map((cpu) => {
+    <div class="panel">
+      <h2>CPU Usage</h2>
+      ${cpus.map((cpu) => {
     return html`<div class="bar">
           <div class="bar-inner" style="width: ${cpu}%"></div>
           <label>${cpu.toFixed(2)}%</label>
@@ -16,28 +18,78 @@ function App(props) {
   `;
 }
 
-let i = 0;
+function Memory({ memory }) {
+  if (!memory) return html`<div class="panel"><h2>Memory Usage</h2><p>Loading...</p></div>`;
 
-// let update = async () => {
-//   let response = await fetch("/api/cpus");
-//   if (response.status !== 200) {
-//     throw new Error(`HTTP error! status: ${response.status}`);
-//   }
+  return html`
+    <div class="panel">
+      <h2>Memory Usage</h2>
+      <div class="memory-stats">
+        <div class="stat-row">
+            <span class="stat-label">Total:</span>
+            <span class="stat-value">${memory.totalMemory} MB</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Used:</span>
+            <span class="stat-value">${memory.usedMemory} MB</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Free:</span>
+            <span class="stat-value">${memory.freeMemory} MB</span>
+        </div>
+        <div class="stat-row">
+            <span class="stat-label">Available:</span>
+            <span class="stat-value">${memory.availableMemory} MB</span>
+        </div>
+        <div class="bar" style="margin-top: 1rem;">
+            <div class="bar-inner" style="width: ${(memory.usedMemory / memory.totalMemory) * 100}%"></div>
+            <label>${((memory.usedMemory / memory.totalMemory) * 100).toFixed(2)}% Used</label>
+        </div>
+      </div>
+    </div>
+  `;
+}
 
-//   let json = await response.json();
-//   render(html`<${App} cpus=${json}></${App}>`, document.body);
-// };
+function Dashboard() {
+  const [cpus, setCpus] = useState([]);
+  const [memory, setMemory] = useState(null);
 
-//update();
-//setInterval(update, 200);
+  useEffect(() => {
+    let url = new URL("/realtime/cpus", window.location.href);
+    url.protocol = url.protocol.replace("http", "ws");
 
-let url = new URL("/realtime/cpus", window.location.href);
-// http => ws
-// https => wss
-url.protocol = url.protocol.replace("http", "ws");
+    const ws = new WebSocket(url.href);
+    ws.onmessage = (ev) => {
+      let json = JSON.parse(ev.data);
+      setCpus(json);
+    };
 
-let ws = new WebSocket(url.href);
-ws.onmessage = (ev) => {
-  let json = JSON.parse(ev.data);
-  render(html`<${App} cpus=${json}></${App}>`, document.body);
-};
+    return () => {
+      ws.close();
+    };
+  }, []);
+
+  useEffect(() => {
+    const eventSource = new EventSource('/realtime/memory');
+
+    eventSource.onmessage = (event) => {
+      if (event.data !== 'ping') {
+        let json = JSON.parse(event.data);
+        setMemory(json);
+      }
+    };
+
+    return () => {
+      eventSource.close();
+    };
+  }, []);
+
+  return html`
+    <div class="dashboard">
+        <${Cpus} cpus=${cpus} />
+        <${Memory} memory=${memory} />
+    </div>
+  `;
+}
+
+render(html`<${Dashboard} />`, document.getElementById("app"));

@@ -1,47 +1,105 @@
-import url("https://fonts.googleapis.com/css2?family=Roboto&display=swap");
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
 
-* {
-    font-family: "Roboto", sans-serif;
+  color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 body {
-    background: #0f0f0f;
+  margin: 0;
+  display: flex;
+  place-items: center;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#app {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 2rem;
+  text-align: center;
+}
+
+.dashboard {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .dashboard {
+    grid-template-columns: 1fr;
+  }
+}
+
+.panel {
+  background: #333;
+  padding: 1rem;
+  border-radius: 8px;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+}
+
+h2 {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    font-size: 1.5em;
+    font-weight: bold;
 }
 
 .bar {
-    background: #264653;
-    color: white;
+  position: relative;
+  background: #555;
+  height: 2rem;
+  margin-bottom: 0.5rem;
+  border-radius: 4px;
+  overflow: hidden;
+}
 
-    width: 20em;
-    height: 2em;
-    margin: .5em;
-
-    display: flex;
-    align-items: center;
-    justify-content: center;
-
-    position: relative;
+.bar-inner {
+  background: #646cff;
+  height: 100%;
+  transition: width 0.2s ease;
 }
 
 .bar label {
-    z-index: 10;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  color: white;
+  font-weight: bold;
+  mix-blend-mode: difference;
 }
 
-.bar .bar-inner {
-    z-index: 5;
-
-    height: 100%;
-
-    background: #2A9D8F;
-    position: absolute;
-    left: 0;
-    top: 0;
-    bottom: 0;
-
-    transition: width 0.2s;
+.memory-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: left;
 }
 
-.bar,
-.bar-inner {
+.stat-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem;
+    background: #444;
     border-radius: 4px;
+}
+
+.stat-label {
+    font-weight: bold;
+}
+
+.stat-value {
+    font-family: monospace;
 }
