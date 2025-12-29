@@ -1,5 +1,5 @@
-import { h, render } from "https://esm.sh/preact@10.20.1";
-import { useState, useEffect } from "https://esm.sh/preact@10.20.1/hooks";
+import { h, render } from "https://esm.sh/preact@10.22.0";
+import { useState, useEffect } from "https://esm.sh/preact@10.22.0/hooks";
 import htm from "https://esm.sh/htm@3.1.1";
 
 const html = htm.bind(h);

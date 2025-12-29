@@ -7,16 +7,17 @@ use std::{
 use axum::{
     extract::{
         ws::{Message, WebSocket},
-        State, TypedHeader, WebSocketUpgrade,
+        State, WebSocketUpgrade,
     },
     http::Response,
     response::{sse::Event, sse::Sse, Html, IntoResponse},
     routing::get,
-    Json, Router, Server,
+    Json, Router,
 };
+use axum_extra::TypedHeader;
 use futures::stream::{self, Stream};
 use serde::Serialize;
-use sysinfo::{CpuExt, System, SystemExt};
+use sysinfo::System;
 use tokio::sync::broadcast;
 use tokio_stream::StreamExt as _;
 
@@ -66,14 +67,14 @@ async fn main() {
 
             let _ = txm.send(memory_usage);
 
-            std::thread::sleep(System::MINIMUM_CPU_UPDATE_INTERVAL);
+            std::thread::sleep(Duration::from_millis(200));
         }
     });
 
-    let server = Server::bind(&"0.0.0.0:7032".parse().unwrap()).serve(router.into_make_service());
-    let addr = server.local_addr();
+    let listener = tokio::net::TcpListener::bind("0.0.0.0:7032").await.unwrap();
+    let addr = listener.local_addr().unwrap();
     println!("Listening on {addr}");
-    server.await.unwrap();
+    axum::serve(listener, router).await.unwrap();
 }
 #[derive(Clone)]
 struct AppState {
@@ -120,7 +121,7 @@ async fn realtime_cpus_stream(app_state: AppState, mut ws: WebSocket) {
     let mut rx = app_state.tx.subscribe();
 
     while let Ok(msg) = rx.recv().await {
-        ws.send(Message::Text(serde_json::to_string(&msg).unwrap()))
+        ws.send(Message::Text(serde_json::to_string(&msg).unwrap().into()))
             .await
             .unwrap();
     }
